@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <title>Physics House</title>
+    <meta name="description" content="A walkable 3D lesson world for MS9820 Physics in Daily Life: 10 rooms, one per chapter, with hands-on experiments." />
+    <link rel="stylesheet" href="css/world.css" />
+  </head>
+  <body>
+    <canvas id="world" aria-label="3D physics house"></canvas>
+
+    <div id="hud">
+      <div id="where"></div>
+      <div id="score"></div>
+      <button id="btnMenu" type="button" aria-label="Menu">☰</button>
+      <div id="crosshair"></div>
+      <div id="prompt"></div>
+      <div id="mission" hidden></div>
+      <div id="toast" role="status" aria-live="polite"></div>
+    </div>
+
+    <div id="touch">
+      <div id="joy"><div id="joyKnob"></div></div>
+      <button id="btnUse" type="button">USE</button>
+      <button id="btnMap" type="button">MAP</button>
+    </div>
+
+    <aside id="panel" hidden>
+      <header>
+        <div id="pChip"></div>
+        <h2 id="pTitle"></h2>
+        <button id="pClose" type="button" aria-label="Close experiment">✕</button>
+      </header>
+      <div id="pBody"></div>
+    </aside>
+
+    <div id="map" hidden>
+      <canvas id="mapCanvas"></canvas>
+      <div class="mapBar"><span>Tap a room to go there</span><button id="mapClose" type="button">Close</button></div>
+    </div>
+
+    <div id="pause" hidden>
+      <div class="card">
+        <h2>Paused</h2>
+        <button id="btnResume" type="button" class="big">Resume</button>
+        <button id="btnPauseMap" type="button">Map of the house</button>
+        <label class="tog"><input type="checkbox" id="lowToggle" /> <span>Low graphics (faster on older laptops and phones)</span></label>
+        <button id="btnReset" type="button" class="ghost">Reset challenge progress</button>
+        <div class="keys">
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> run · mouse to look</div>
+          <div><kbd>E</kbd> use a glowing console · <kbd>M</kbd> map · <kbd>Esc</kbd> leave an experiment</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="start">
+      <div class="card">
+        <div class="kicker">MS9820 · Physics in Daily Life</div>
+        <h1>Physics House</h1>
+        <p>A round house with <b>10 rooms</b>, one for each chapter of your notes. Walk in, find the glowing consoles, and run real experiments: balance a seesaw, race up the stairs to measure your own power, bend a laser beam through water, and more.</p>
+        <p>Each room has a guide with <b>quests</b>: an experiment plus a question from your notes. Quests earn <b>XP</b> and take you up the levels, and a room whose quests are all done lights its trophy in the central atrium. Can you light all ten?</p>
+        <div class="keys desktopOnly">
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> run · mouse to look around</div>
+          <div><kbd>E</kbd> use a console · <kbd>M</kbd> map · <kbd>Esc</kbd> leave an experiment</div>
+        </div>
+        <div class="keys touchOnly">
+          <div>Left thumb: walk · drag on the right: look around</div>
+          <div><b>USE</b> at a glowing console · <b>MAP</b> to jump to any room</div>
+        </div>
+        <button id="btnStart" type="button" class="big">Enter the house</button>
+        <div class="small">Physics uses g = 10 m/s², as in your notes. Sound demos: keep your volume low.</div>
+      </div>
+    </div>
+
+    <noscript><div class="nojs">Physics House needs JavaScript and WebGL.</div></noscript>
+
+    <script defer src="vendor/three.bundle.js"></script>
+    <script defer src="assets/env.js"></script>
+    <script defer src="assets/textures.js"></script>
+    <script defer src="assets/models.js"></script>
+    <script defer src="assets/people.js"></script>
+    <script defer src="js/core/engine.js"></script>
+    <script defer src="js/core/kit.js"></script>
+    <script defer src="js/core/ui.js"></script>
+    <script defer src="js/core/quests.js"></script>
+    <script defer src="js/core/house.js"></script>
+    <script defer src="js/core/player.js"></script>
+    <script defer src="js/rooms/ch01-units.js"></script>
+    <script defer src="js/rooms/ch02-kinematics.js"></script>
+    <script defer src="js/rooms/ch03-forces.js"></script>
+    <script defer src="js/rooms/ch04-moments.js"></script>
+    <script defer src="js/rooms/ch05-energy.js"></script>
+    <script defer src="js/rooms/ch06-static.js"></script>
+    <script defer src="js/rooms/ch07-current.js"></script>
+    <script defer src="js/rooms/ch08-magnetism.js"></script>
+    <script defer src="js/rooms/ch09-waves.js"></script>
+    <script defer src="js/rooms/ch10-light.js"></script>
+    <script defer src="js/main.js"></script>
+  </body>
+</html>
