@@ -297,6 +297,8 @@
       PW.player.simulateKeys([]);
     },
     openStation(id) {
+      // An unknown id used to do nothing silently, so a test then read the previous (closed) panel.
+      if (!PW.stationById[id]) throw new Error(`PW.debug.openStation: no station "${id}"`);
       PW.ui.openStation(PW.stationById[id]);
       PW.tick(0);
       PW.render();
