@@ -131,6 +131,12 @@
       batch: new kit.Batch(),
       frame: f,
       stations: [],
+      // What belongs to which station, for taps: a room builds one experiment at a time and
+      // registers its station last, so everything added since the previous one is its equipment.
+      owner: new Map(), // direct child of the group -> station
+      ownedBoxes: [], // [box in the room frame, station] for pieces merged into the batch
+      claimed: 0,
+      claimedBoxes: 0,
       toWorld: f.toWorld,
       toLocal: f.toLocal,
       toWorld3: (lx, ly, lz) => {
@@ -222,6 +228,10 @@
         con.position.set(def.at[0], 0, def.at[1]);
         con.rotation.y = def.face || 0;
         group.add(con);
+        for (const o of group.children.slice(ctx.claimed)) ctx.owner.set(o, st);
+        for (const b of ctx.batch.boxes.slice(ctx.claimedBoxes)) ctx.ownedBoxes.push([b, st]);
+        ctx.claimed = group.children.length;
+        ctx.claimedBoxes = ctx.batch.boxes.length;
         ctx.collideBox(def.at[0], def.at[1], 0.8, 0.6, def.face || 0);
         st.console = con;
         const wp = f.toWorld(def.at[0], def.at[1]);
@@ -287,6 +297,7 @@
     PW.stationById[id] = st;
     // a yellow "!" over their head until you have talked to them
     st.bang = PW.quests.marker(ctx.group, [lx, 2.5, lz], () => (room ? !PW.quests.talked(room) : !PW.quests.state().talked.atrium));
+    for (const o of [person, tag, st.bang]) ctx.owner.set(o, st);
     return st;
   }
 
@@ -483,6 +494,8 @@
         1.6,
         { bg: "#222b34", border: room.color, pad: 0.08 },
       );
+      ctx.claimed = ctx.group.children.length; // the room's own signs belong to no station
+      ctx.claimedBoxes = ctx.batch.boxes.length;
       if (room.build) room.build(ctx);
       if (room.quest && room.quest.giver) ctx.giver(room.quest.giver);
       ctx.batch.build(ctx.group);
@@ -524,6 +537,8 @@
       index: -1,
       group: new THREE.Group(),
       stations: [],
+      owner: new Map(),
+      ownedBoxes: [],
       toWorld: (x, z) => ({ x, z }),
       toLocal: (x, z) => ({ x, z }),
       toWorld3: (x, y, z) => new THREE.Vector3(x, y, z),

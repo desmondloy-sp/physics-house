@@ -377,6 +377,7 @@
     m.rotation.x = -Math.PI / 2;
     m.position.y = 0.012;
     m.renderOrder = -1;
+    m.raycast = () => {}; // a shadow on the floor is not something to tap
     return m;
   };
 
@@ -434,10 +435,13 @@
   kit.Batch = class {
     constructor() {
       this.byMat = new Map();
+      this.boxes = []; // one per piece added: merged meshes can't say which piece a tap hit
     }
     add(geom, mat, matrix) {
       let g = geom.index ? geom.toNonIndexed() : geom.clone();
       if (matrix) g.applyMatrix4(matrix);
+      g.computeBoundingBox();
+      this.boxes.push(g.boundingBox.clone());
       for (const name of Object.keys(g.attributes)) if (!["position", "normal", "uv"].includes(name)) g.deleteAttribute(name);
       if (!g.attributes.uv) {
         g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array((g.attributes.position.count) * 2), 2));

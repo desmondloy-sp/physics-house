@@ -101,7 +101,7 @@
     const prompt = $("#prompt");
     const t = PW.player.target;
     if (!ui.current && t && ui.started && !ui.mapOpen) {
-      prompt.innerHTML = `${ui.touch ? "Tap <b>USE</b>" : "Press <kbd>E</kbd>"} · ${esc(t.title)}${PW.progress.isDone(t.id) ? " ✔" : ""}`;
+      prompt.innerHTML = `${ui.touch ? `Tap ${t.kind === "giver" ? "them" : "it"} or <b>USE</b>` : "Press <kbd>E</kbd>"} · ${esc(t.title)}${PW.progress.isDone(t.id) ? " ✔" : ""}`;
       prompt.classList.add("show");
       $("#btnUse").classList.add("ready");
     } else {
@@ -542,7 +542,7 @@
       PW.kit.audio();
       document.body.classList.add("playing");
       requestLock();
-      ui.toast(ui.touch ? "Left thumb: walk · right side: look · USE at a glowing console" : "WASD to walk · mouse to look · E at a glowing console · M for the map", 5000);
+      ui.toast(ui.touch ? "Left thumb: walk · right side: look · tap a person or an experiment to use it" : "WASD to walk · mouse to look · E at a glowing console · M for the map", 5000);
     });
     $("#lowToggle").checked = PW.settings.low;
     $("#lowToggle").addEventListener("change", (e) => {
@@ -614,6 +614,68 @@
       while (o && !st.pickables.includes(o)) o = o.parent;
       return { obj: o, point: hit.point };
     };
+    /**
+     * Touch, while walking: the station or guide under a finger, or null. Only the room you are in
+     * counts, and the first thing the ray meets decides, so nothing opens through something else.
+     */
+    const tapRay = new THREE.Raycaster();
+    tapRay.params.Line.threshold = 0.04;
+    tapRay.params.Points.threshold = 0.04;
+    const local = new THREE.Vector3();
+    const shown = (o) => {
+      for (; o; o = o.parent) if (!o.visible) return false;
+      return true;
+    };
+    const stationAt = (ctx, x, y) => {
+      const r = canvas.getBoundingClientRect();
+      ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+      tapRay.setFromCamera(ndc, PW.camera);
+      const hit = tapRay.intersectObject(ctx.group, true).find((i) => shown(i.object)); // a raycaster also hits hidden things
+      if (!hit) return null;
+      let o = hit.object;
+      while (o.parent && o.parent !== ctx.group) o = o.parent;
+      if (ctx.owner.has(o)) return ctx.owner.get(o);
+      // tables and tracks are merged into one mesh per material: find the piece by its box
+      ctx.group.worldToLocal(local.copy(hit.point));
+      let best = null,
+        bestD = 0.02;
+      for (const [box, st] of ctx.ownedBoxes) {
+        const d = box.distanceToPoint(local);
+        if (d < bestD) {
+          best = st;
+          bestD = d;
+        }
+      }
+      return best;
+    };
+    /** A fingertip is wider than a rod or a wire: if the exact point is empty, look just around it, then a little wider. */
+    const FINGER = [18, 36];
+    ui.tapTarget = (x, y) => {
+      const ctx = PW.zone < 0 ? PW.atrium : PW.rooms[PW.zone].ctx;
+      if (!ctx) return null;
+      let st = stationAt(ctx, x, y);
+      for (const r of FINGER) for (let k = 0; k < 8 && !st; k++) st = stationAt(ctx, x + r * Math.cos((k * Math.PI) / 4), y + r * Math.sin((k * Math.PI) / 4));
+      return st;
+    };
+    let justOpened = false;
+    /** A finger was lifted from the picture. True if it was a tap that opened something. */
+    const openTapped = (t, e) => {
+      if (!ui.touch || !t || t.dragged || !t.alone || performance.now() - t.at > 500) return false;
+      if (!ui.started || ui.current || ui.mapOpen || !$("#mission").hidden) return false; // a timed run is not the time to open a panel
+      const st = ui.tapTarget(e.clientX, e.clientY);
+      if (st) ui.openStation(st);
+      return !!st;
+    };
+    // Opened on finger-up, because browsers drop the click when a thumb rolls a few pixels. The same tap's
+    // click would then land on the panel that has just appeared under it, so cancel it.
+    canvas.addEventListener(
+      "touchend",
+      (e) => {
+        if (justOpened && e.cancelable) e.preventDefault();
+        justOpened = false;
+      },
+      { passive: false },
+    );
     canvas.addEventListener("click", () => {
       if (ui.started && !ui.current && !ui.mapOpen && !ui.touch && !document.pointerLockElement) requestLock();
     });
@@ -625,7 +687,8 @@
     const touches = new Map();
     let pinch = 0;
     canvas.addEventListener("pointerdown", (e) => {
-      touches.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false });
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, at: performance.now(), alone: true });
+      if (touches.size > 1) for (const t of touches.values()) t.alone = false;
       if (ui.current) {
         const st = ui.current;
         const hit = pickTarget(e);
@@ -642,7 +705,9 @@
         dy = e.clientY - t.y;
       t.x = e.clientX;
       t.y = e.clientY;
-      if (Math.hypot(e.clientX - t.x0, e.clientY - t.y0) > 6) t.moved = true;
+      const away = Math.hypot(e.clientX - t.x0, e.clientY - t.y0);
+      if (away > 6) t.moved = true;
+      if (away > 12) t.dragged = true; // a fingertip rolls a few pixels even on a clean tap
       if (drag) {
         toNdc(e);
         const p = new THREE.Vector3();
@@ -666,6 +731,10 @@
       if (drag) {
         if (drag.st.onDragEnd) drag.st.onDragEnd(drag.obj);
         drag = null;
+        return;
+      }
+      if (e.type === "pointerup" && openTapped(t, e)) {
+        justOpened = true;
         return;
       }
       if (t && !t.moved && ui.current && ui.current.onPick) {
