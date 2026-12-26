@@ -368,7 +368,7 @@
   ui.frameAroundPanel = () => {
     const cam = PW.camera;
     if (!ui.current) {
-      cam.clearViewOffset();
+      if (cam) cam.clearViewOffset(); // no camera yet: the screen changed size while loading
       return;
     }
     const W = window.innerWidth,
@@ -533,8 +533,7 @@
 
   // ---- Init / events -------------------------------------------------------------------------
   ui.init = () => {
-    ui.touch = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || "ontouchstart" in window;
-    document.body.classList.toggle("touch", ui.touch);
+    ui.touch = document.body.classList.contains("touch"); // set at the top of index.html, before loading
     const canvas = $("#world");
 
     $("#btnStart").addEventListener("click", () => {

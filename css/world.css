@@ -161,7 +161,7 @@ body.touch #crosshair {
 #touch {
   display: none;
 }
-body.touch #touch {
+body.touch.playing #touch {
   display: block;
 }
 #joy {

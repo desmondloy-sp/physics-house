@@ -9,6 +9,11 @@
     <link rel="stylesheet" href="css/world.css" />
   </head>
   <body>
+    <!-- Touch screen or keyboard? Decided here, before anything loads, so the start screen never shows a phone the
+         keyboard keys while the house is being built. ui.js reads this class; the rule is written only here. -->
+    <script>
+      if ((window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || "ontouchstart" in window) document.body.classList.add("touch");
+    </script>
     <canvas id="world" aria-label="3D physics house"></canvas>
 
     <div id="hud">
