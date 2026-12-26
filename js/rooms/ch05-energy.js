@@ -635,7 +635,7 @@
         const onPad = l.x >= PAD.x0 && l.x <= PAD.x1 && l.z >= PAD.z0 && l.z <= PAD.z1;
         if (race.state === "idle" && onPad && !PW.ui.current) race.state = "ready";
         if (race.state === "ready") {
-          if (onPad) PW.ui.mission("Ready! Run up the stairs (hold <b>Shift</b>). The timer starts when you leave the pad.");
+          if (onPad) PW.ui.mission(`Ready! Run up the stairs (${PW.ui.touch ? "push the joystick all the way" : "hold <b>Shift</b>"}). The timer starts when you leave the pad.`);
           else if (l.z > PAD.z1 && Math.abs(l.x - (PAD.x0 + PAD.x1) / 2) < 1.5) {
             race.state = "run";
             race.t = 0;
@@ -686,7 +686,7 @@
           { id: "best", label: "Best (60 kg)" },
           { id: "cmp", label: "Compare" },
         ]);
-        panel.text("Close this panel (Esc), step onto the START pad and go!", "small");
+        panel.text(`Close this panel (${PW.ui.touch ? "✕" : "Esc"}), step onto the START pad and go!`, "small");
       },
       refresh(panel) {
         panel.set("w", `W = mgh = ${race.m} × 10 × 3.0 = <b>${(race.m * g * ST.rise).toFixed(0)} J</b>`);

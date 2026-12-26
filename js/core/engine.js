@@ -138,9 +138,44 @@
     PW.scene.environmentIntensity = PW.settings.low ? 0.7 : 0.4;
   };
 
+  /**
+   * How many canvas pixels to draw per CSS pixel. Phones start in Low graphics, and drawing them at
+   * 1 stretched every sign and edge about 2.6 times (blurry room labels), so a touch screen gets up
+   * to 2, within a total pixel budget. `sharpness` starts at 1 and is only ever lowered, by
+   * watchSpeed below. Laptops in Low graphics stay at 1.
+   */
+  const TOUCH_MAX_RATIO = 2;
+  const TOUCH_MAX_PIXELS = 2.6e6;
+  let sharpness = 1;
+  const touchLow = () => PW.settings.low && !!window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+  PW.pixelRatio = () => {
+    const dpr = window.devicePixelRatio || 1;
+    if (!PW.settings.low) return Math.min(dpr, 1.25);
+    if (!touchLow()) return Math.min(dpr, 1);
+    const budget = Math.sqrt(TOUCH_MAX_PIXELS / Math.max(1, window.innerWidth * window.innerHeight));
+    return Math.max(1, Math.min(dpr, TOUCH_MAX_RATIO, budget) * sharpness);
+  };
+  /**
+   * A phone that cannot keep up draws fewer pixels: after 60 frames averaging over 36 ms (under
+   * about 28 fps), one step down, never below 1. Gaps over 0.25 s are pauses, not slow frames.
+   */
+  const SLOW_FRAME = 0.036;
+  let slowSum = 0;
+  let slowCount = 0;
+  PW.watchSpeed = (real) => {
+    if (!(real > 0) || real > 0.25 || !touchLow() || PW.pixelRatio() <= 1) return;
+    slowSum += real;
+    if (++slowCount < 60) return;
+    const mean = slowSum / slowCount;
+    slowSum = slowCount = 0;
+    if (mean <= SLOW_FRAME) return;
+    sharpness *= 0.8;
+    PW.resize();
+  };
+
   PW.initRenderer = (canvas) => {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: !PW.settings.low, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, PW.settings.low ? 1 : 1.25));
+    renderer.setPixelRatio(PW.pixelRatio());
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = PW.settings.low ? 1.0 : 1.12;
@@ -182,13 +217,14 @@
     camera.rotation.order = "YXZ";
     PW.camera = camera;
 
-    const resize = () => {
+    const resize = (PW.resize = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
+      renderer.setPixelRatio(PW.pixelRatio()); // rotating or unfolding changes the pixel budget
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-    };
+    });
     window.addEventListener("resize", resize);
     resize();
 
@@ -244,6 +280,7 @@
       }
     } else PW.tick(0.05);
     PW.render();
+    if (PW.ui && PW.ui.started) PW.watchSpeed(real);
     requestAnimationFrame(loop);
   };
   PW.start = () => {

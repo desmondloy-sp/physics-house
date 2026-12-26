@@ -69,15 +69,13 @@
   Q.state = () => S;
   Q.reload = () => {
     S = load();
+    delete S.migrated;
+    save();
     Q.refresh();
   };
   Q.reset = () => {
     S = blank();
-    try {
-      localStorage.removeItem(KEY);
-    } catch (e) {
-      /* ignore */
-    }
+    save(); // an empty save, not a missing one: see Q.init
     Q.refresh();
   };
 
@@ -553,11 +551,15 @@
         xs.exMarker = Q.marker(xs.console, 2.55, () => Q.talked(room) && Q.explorerOpen(room), "★");
       }
     }
-    if (S.migrated) {
-      setTimeout(() => PW.ui.toast(`Your ${S.migrated} finished challenge${S.migrated === 1 ? "" : "s"} now count${S.migrated === 1 ? "s" : ""} as quests: ${S.migrated * XP.complete} XP`, 5000), 1500);
-      delete S.migrated;
-      save();
+    const moved = S.migrated; // read now: the message shows after S.migrated is gone
+    if (moved) {
+      setTimeout(() => PW.ui.toast(`Your ${moved} finished challenge${moved === 1 ? "" : "s"} now count${moved === 1 ? "s" : ""} as quests: ${moved * XP.complete} XP`, 5000), 1500);
     }
+    // Write the save now, even for a new player. A missing save means "played before quests existed":
+    // without this, winning a first experiment and closing before answering its question made the next
+    // start convert that win into a finished quest (50 XP for nothing).
+    delete S.migrated;
+    save();
     Q.refresh();
   };
 })();
